@@ -1,3 +1,42 @@
+// ============================================================
+// FIREBASE IMPORTS
+// ============================================================
+
+import {
+    auth,
+    db
+} from "./firebase-config.js";
+
+
+import {
+    onAuthStateChanged,
+    signOut
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+
+
+import {
+    collection,
+    addDoc,
+    getDocs,
+    deleteDoc,
+    doc,
+    query,
+    orderBy
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+
+// ============================================================
+// GLOBAL VARIABLES
+// ============================================================
+
+let currentUser = null;
+let diets = [];
+
+
+// ============================================================
+// HTML ELEMENTS
+// ============================================================
+
 const dietForm =
     document.getElementById("dietForm");
 
@@ -10,34 +49,138 @@ const emptyMessage =
 const filterDate =
     document.getElementById("filterDate");
 
+const logoutButton =
+    document.getElementById("logoutButton");
 
-// ==========================================
-// SAVED DIETS
-// ==========================================
-
-let diets =
-    JSON.parse(
-        localStorage.getItem("myDiets")
-    ) || [];
+const userName =
+    document.getElementById("userName");
 
 
-// Set today's date
-document.getElementById("date").valueAsDate =
-    new Date();
+// ============================================================
+// SET TODAY'S DATE
+// ============================================================
+
+const dateInput =
+    document.getElementById("date");
+
+if (dateInput) {
+    dateInput.valueAsDate = new Date();
+}
 
 
-// ==========================================
-// BUILT-IN RECIPES
-// ==========================================
+// ============================================================
+// CHECK LOGIN
+// ============================================================
+
+onAuthStateChanged(
+    auth,
+
+    async function (user) {
+
+        // If user is NOT logged in
+        if (!user) {
+
+            window.location.href =
+                "login.html";
+
+            return;
+        }
+
+
+        // Store current logged-in user
+        currentUser = user;
+
+
+        // Show user's name/email
+        if (userName) {
+
+            userName.textContent =
+                user.displayName ||
+                user.email;
+
+        }
+
+
+        // Load user's diets from Firebase
+        await loadDiets();
+
+    }
+);
+
+
+// ============================================================
+// LOGOUT
+// ============================================================
+
+if (logoutButton) {
+
+    logoutButton.addEventListener(
+        "click",
+
+        async function () {
+
+            try {
+
+                await signOut(auth);
+
+                window.location.href =
+                    "login.html";
+
+            }
+
+            catch (error) {
+
+                console.error(
+                    "Logout error:",
+                    error
+                );
+
+                alert(
+                    "Unable to logout."
+                );
+
+            }
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// FIRESTORE COLLECTION
+// ============================================================
+
+function getDietCollection() {
+
+    return collection(
+        db,
+        "users",
+        currentUser.uid,
+        "diets"
+    );
+
+}
+
+
+// ============================================================
+// BUILT-IN WEIGHT GAIN RECIPES
+// ============================================================
 
 const recipes = {
 
 
+    // --------------------------------------------------------
+    // POHA
+    // --------------------------------------------------------
+
     poha: {
 
-        name: "Poha with Peanuts",
+        name:
+            "Poha with Peanuts",
 
-        mealType: "Breakfast",
+        mealType:
+            "Breakfast",
 
         ingredients:
 `Poha - 1 cup
@@ -63,11 +206,17 @@ Lemon - 1/2`,
     },
 
 
+    // --------------------------------------------------------
+    // BANANA SHAKE
+    // --------------------------------------------------------
+
     shake: {
 
-        name: "Banana Milkshake",
+        name:
+            "Banana Milkshake",
 
-        mealType: "Breakfast",
+        mealType:
+            "Breakfast",
 
         ingredients:
 `Banana - 2
@@ -86,11 +235,17 @@ Dates - 2`,
     },
 
 
+    // --------------------------------------------------------
+    // SHEERA
+    // --------------------------------------------------------
+
     sheera: {
 
-        name: "Sheera with Nuts",
+        name:
+            "Sheera with Nuts",
 
-        mealType: "Breakfast",
+        mealType:
+            "Breakfast",
 
         ingredients:
 `Semolina (Rava) - 1/2 cup
@@ -114,11 +269,17 @@ Cardamom - a pinch`,
     },
 
 
+    // --------------------------------------------------------
+    // RICE DAL BHAJI
+    // --------------------------------------------------------
+
     riceDal: {
 
-        name: "Rice, Dal & Bhaji",
+        name:
+            "Rice, Dal & Bhaji",
 
-        mealType: "Lunch",
+        mealType:
+            "Lunch",
 
         ingredients:
 `Rice - 1 cup
@@ -142,11 +303,17 @@ Salt - as required`,
     },
 
 
+    // --------------------------------------------------------
+    // ALSANDE TONAK
+    // --------------------------------------------------------
+
     alsande: {
 
-        name: "Alsande Tonak & Rice",
+        name:
+            "Alsande Tonak & Rice",
 
-        mealType: "Lunch",
+        mealType:
+            "Lunch",
 
         ingredients:
 `Alsande (black-eyed peas) - 1 cup
@@ -172,11 +339,17 @@ Rice - 1 cup`,
     },
 
 
+    // --------------------------------------------------------
+    // PANEER RICE
+    // --------------------------------------------------------
+
     paneer: {
 
-        name: "Paneer Rice Bowl",
+        name:
+            "Paneer Rice Bowl",
 
-        mealType: "Lunch",
+        mealType:
+            "Lunch",
 
         ingredients:
 `Cooked rice - 1.5 cups
@@ -201,11 +374,17 @@ Pepper - as required`,
     },
 
 
+    // --------------------------------------------------------
+    // PEANUT BUTTER TOAST
+    // --------------------------------------------------------
+
     toast: {
 
-        name: "Peanut Butter Banana Toast",
+        name:
+            "Peanut Butter Banana Toast",
 
-        mealType: "Snacks",
+        mealType:
+            "Snacks",
 
         ingredients:
 `Bread - 2 slices
@@ -223,11 +402,17 @@ Nuts - optional`,
     },
 
 
+    // --------------------------------------------------------
+    // SWEET POTATO
+    // --------------------------------------------------------
+
     sweetPotato: {
 
-        name: "Sweet Potato Chaat",
+        name:
+            "Sweet Potato Chaat",
 
-        mealType: "Snacks",
+        mealType:
+            "Snacks",
 
         ingredients:
 `Sweet potato - 1 large
@@ -249,11 +434,17 @@ Salt - as required`,
     },
 
 
+    // --------------------------------------------------------
+    // CHAPATI PANEER
+    // --------------------------------------------------------
+
     chapatiPaneer: {
 
-        name: "Chapati & Paneer Bhaji",
+        name:
+            "Chapati & Paneer Bhaji",
 
-        mealType: "Dinner",
+        mealType:
+            "Dinner",
 
         ingredients:
 `Chapati - 3
@@ -278,11 +469,17 @@ Salt - as required`,
     },
 
 
+    // --------------------------------------------------------
+    // KHICHDI
+    // --------------------------------------------------------
+
     khichdi: {
 
-        name: "Vegetable Khichdi",
+        name:
+            "Vegetable Khichdi",
 
-        mealType: "Dinner",
+        mealType:
+            "Dinner",
 
         ingredients:
 `Rice - 1/2 cup
@@ -310,171 +507,400 @@ Salt - as required`,
 };
 
 
-// ==========================================
-// SAVE MANUAL DIET
-// ==========================================
+// ============================================================
+// ADD MANUAL DIET
+// ============================================================
 
-dietForm.addEventListener(
-    "submit",
-    function(event) {
+if (dietForm) {
 
-        event.preventDefault();
+    dietForm.addEventListener(
+        "submit",
 
+        async function (event) {
 
-        const diet = {
-
-            id: Date.now(),
-
-            date:
-                document.getElementById("date").value,
-
-            mealType:
-                document.getElementById("mealType").value,
-
-            foodName:
-                document.getElementById("foodName").value,
-
-            mealTime:
-                document.getElementById("mealTime").value,
-
-            ingredients:
-                document.getElementById("ingredients").value,
-
-            recipe:
-                document.getElementById("recipe").value
-
-        };
+            event.preventDefault();
 
 
-        diets.push(diet);
+            if (!currentUser) {
 
-        saveDiets();
+                alert(
+                    "Please login first."
+                );
 
-        dietForm.reset();
+                return;
 
-        document.getElementById("date").valueAsDate =
-            new Date();
-
-        displayDiets();
-
-
-        alert("Meal saved successfully!");
-
-    }
-);
+            }
 
 
-// ==========================================
-// LOCAL STORAGE
-// ==========================================
+            const diet = {
 
-function saveDiets() {
+                date:
+                    document
+                        .getElementById("date")
+                        .value,
 
-    localStorage.setItem(
-        "myDiets",
-        JSON.stringify(diets)
+                mealType:
+                    document
+                        .getElementById("mealType")
+                        .value,
+
+                foodName:
+                    document
+                        .getElementById("foodName")
+                        .value
+                        .trim(),
+
+                mealTime:
+                    document
+                        .getElementById("mealTime")
+                        .value,
+
+                ingredients:
+                    document
+                        .getElementById("ingredients")
+                        .value
+                        .trim(),
+
+                recipe:
+                    document
+                        .getElementById("recipe")
+                        .value
+                        .trim(),
+
+                createdAt:
+                    Date.now()
+
+            };
+
+
+            try {
+
+                // Save to Firestore
+                await addDoc(
+                    getDietCollection(),
+                    diet
+                );
+
+
+                // Clear form
+                dietForm.reset();
+
+
+                // Set date back to today
+                document
+                    .getElementById("date")
+                    .valueAsDate =
+                    new Date();
+
+
+                // Reload diets
+                await loadDiets();
+
+
+                alert(
+                    "Meal saved successfully!"
+                );
+
+            }
+
+            catch (error) {
+
+                console.error(
+                    "Save error:",
+                    error
+                );
+
+
+                alert(
+                    "Unable to save meal. Please try again."
+                );
+
+            }
+
+        }
     );
 
 }
 
 
-// ==========================================
+// ============================================================
+// LOAD DIETS FROM FIRESTORE
+// ============================================================
+
+async function loadDiets() {
+
+    if (!currentUser) {
+        return;
+    }
+
+
+    try {
+
+        diets = [];
+
+
+        const dietQuery =
+            query(
+                getDietCollection(),
+
+                orderBy(
+                    "createdAt",
+                    "desc"
+                )
+            );
+
+
+        const snapshot =
+            await getDocs(
+                dietQuery
+            );
+
+
+        snapshot.forEach(
+            function (documentSnapshot) {
+
+                diets.push({
+
+                    id:
+                        documentSnapshot.id,
+
+                    ...documentSnapshot.data()
+
+                });
+
+            }
+        );
+
+
+        displayDiets();
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Unable to load diets:",
+            error
+        );
+
+
+        if (emptyMessage) {
+
+            emptyMessage.style.display =
+                "block";
+
+            emptyMessage.textContent =
+                "Unable to load your diet history.";
+
+        }
+
+    }
+
+}
+
+
+// ============================================================
+// SAFE HTML FUNCTION
+// Prevent user-entered HTML from being executed
+// ============================================================
+
+function escapeHTML(value = "") {
+
+    return String(value)
+
+        .replaceAll(
+            "&",
+            "&amp;"
+        )
+
+        .replaceAll(
+            "<",
+            "&lt;"
+        )
+
+        .replaceAll(
+            ">",
+            "&gt;"
+        )
+
+        .replaceAll(
+            '"',
+            "&quot;"
+        )
+
+        .replaceAll(
+            "'",
+            "&#039;"
+        );
+
+}
+
+
+// ============================================================
 // DISPLAY DIETS
-// ==========================================
+// ============================================================
 
 function displayDiets() {
+
+    if (!dietList) {
+        return;
+    }
+
 
     dietList.innerHTML = "";
 
 
     const selectedDate =
-        filterDate.value;
+        filterDate
+            ? filterDate.value
+            : "";
 
 
-    let filteredDiets = diets;
+    let filteredDiets =
+        diets;
 
 
+    // Filter by date
     if (selectedDate) {
 
         filteredDiets =
             diets.filter(
-                diet =>
-                    diet.date === selectedDate
+                function (diet) {
+
+                    return (
+                        diet.date ===
+                        selectedDate
+                    );
+
+                }
             );
 
     }
 
 
-    if (filteredDiets.length === 0) {
+    // No meals
+    if (
+        filteredDiets.length === 0
+    ) {
 
-        emptyMessage.style.display =
-            "block";
+        if (emptyMessage) {
+
+            emptyMessage.style.display =
+                "block";
+
+            emptyMessage.textContent =
+                selectedDate
+                    ? "No meals found for this date."
+                    : "No meals saved yet. Add your first meal!";
+
+        }
 
         return;
 
     }
 
 
-    emptyMessage.style.display =
-        "none";
+    if (emptyMessage) {
+
+        emptyMessage.style.display =
+            "none";
+
+    }
 
 
-    filteredDiets
-        .slice()
-        .reverse()
-        .forEach(function(diet) {
-
+    // Create cards
+    filteredDiets.forEach(
+        function (diet) {
 
             const card =
-                document.createElement("div");
+                document.createElement(
+                    "div"
+                );
 
 
             card.className =
                 "diet-card";
 
 
+            const safeMealType =
+                escapeHTML(
+                    diet.mealType
+                );
+
+            const safeFoodName =
+                escapeHTML(
+                    diet.foodName
+                );
+
+            const safeDate =
+                escapeHTML(
+                    diet.date
+                );
+
+            const safeTime =
+                escapeHTML(
+                    diet.mealTime ||
+                    "Not specified"
+                );
+
+            const safeIngredients =
+                escapeHTML(
+                    diet.ingredients
+                ).replace(
+                    /\n/g,
+                    "<br>"
+                );
+
+            const safeRecipe =
+                escapeHTML(
+                    diet.recipe
+                ).replace(
+                    /\n/g,
+                    "<br>"
+                );
+
+
             card.innerHTML = `
 
                 <span class="meal-tag">
-                    ${diet.mealType}
+                    ${safeMealType}
                 </span>
 
                 <h3>
-                    ${diet.foodName}
+                    ${safeFoodName}
                 </h3>
 
                 <p>
                     <strong>Date:</strong>
-                    ${diet.date}
+                    ${safeDate}
                 </p>
 
                 <p>
                     <strong>Time:</strong>
-                    ${diet.mealTime || "Not specified"}
+                    ${safeTime}
                 </p>
 
-                <h4>🥕 Ingredients</h4>
+
+                <h4>
+                    🥕 Ingredients
+                </h4>
 
                 <p>
-                    ${diet.ingredients.replace(
-                        /\n/g,
-                        "<br>"
-                    )}
+                    ${safeIngredients}
                 </p>
 
-                <h4>🍳 Recipe</h4>
+
+                <h4>
+                    🍳 Recipe
+                </h4>
 
                 <p>
-                    ${diet.recipe.replace(
-                        /\n/g,
-                        "<br>"
-                    )}
+                    ${safeRecipe}
                 </p>
 
 
                 <button
-                    class="delete-button"
-                    onclick="deleteDiet(${diet.id})">
+                    class="delete-button">
 
                     Delete Meal
 
@@ -483,22 +909,49 @@ function displayDiets() {
             `;
 
 
-            dietList.appendChild(card);
+            const deleteButton =
+                card.querySelector(
+                    ".delete-button"
+                );
 
-        });
+
+            deleteButton.addEventListener(
+                "click",
+
+                function () {
+
+                    deleteDiet(
+                        diet.id
+                    );
+
+                }
+            );
+
+
+            dietList.appendChild(
+                card
+            );
+
+        }
+    );
 
 }
 
 
-// ==========================================
-// DELETE
-// ==========================================
+// ============================================================
+// DELETE DIET
+// ============================================================
 
-function deleteDiet(id) {
+async function deleteDiet(id) {
+
+    if (!currentUser) {
+        return;
+    }
+
 
     const answer =
         confirm(
-            "Delete this meal?"
+            "Are you sure you want to delete this meal?"
         );
 
 
@@ -507,35 +960,77 @@ function deleteDiet(id) {
     }
 
 
-    diets =
-        diets.filter(
-            diet =>
-                diet.id !== id
+    try {
+
+        await deleteDoc(
+
+            doc(
+                db,
+                "users",
+                currentUser.uid,
+                "diets",
+                id
+            )
+
         );
 
 
-    saveDiets();
+        await loadDiets();
 
-    displayDiets();
+
+        alert(
+            "Meal deleted."
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Delete error:",
+            error
+        );
+
+
+        alert(
+            "Unable to delete meal."
+        );
+
+    }
 
 }
 
 
-// ==========================================
-// FILTER
-// ==========================================
+// ============================================================
+// FILTER BY DATE
+// ============================================================
 
-filterDate.addEventListener(
-    "change",
-    displayDiets
-);
+if (filterDate) {
+
+    filterDate.addEventListener(
+        "change",
+        displayDiets
+    );
+
+}
 
 
-document
-    .getElementById("clearFilter")
-    .addEventListener(
+// ============================================================
+// CLEAR FILTER
+// ============================================================
+
+const clearFilter =
+    document.getElementById(
+        "clearFilter"
+    );
+
+
+if (clearFilter) {
+
+    clearFilter.addEventListener(
         "click",
-        function() {
+
+        function () {
 
             filterDate.value = "";
 
@@ -544,10 +1039,12 @@ document
         }
     );
 
+}
 
-// ==========================================
-// RECIPE POPUP
-// ==========================================
+
+// ============================================================
+// SHOW RECIPE POPUP
+// ============================================================
 
 function showRecipe(recipeID) {
 
@@ -555,40 +1052,82 @@ function showRecipe(recipeID) {
         recipes[recipeID];
 
 
-    document.getElementById(
-        "modalTitle"
-    ).textContent =
+    if (!food) {
+
+        console.error(
+            "Recipe not found:",
+            recipeID
+        );
+
+        return;
+
+    }
+
+
+    const modal =
+        document.getElementById(
+            "recipeModal"
+        );
+
+
+    const title =
+        document.getElementById(
+            "modalTitle"
+        );
+
+
+    const mealType =
+        document.getElementById(
+            "modalMealType"
+        );
+
+
+    const ingredients =
+        document.getElementById(
+            "modalIngredients"
+        );
+
+
+    const recipe =
+        document.getElementById(
+            "modalRecipe"
+        );
+
+
+    const addButton =
+        document.getElementById(
+            "modalAddButton"
+        );
+
+
+    title.textContent =
         food.name;
 
 
-    document.getElementById(
-        "modalMealType"
-    ).textContent =
+    mealType.textContent =
         food.mealType;
 
 
-    document.getElementById(
-        "modalIngredients"
-    ).innerHTML =
-        food.ingredients.replace(
+    ingredients.innerHTML =
+        escapeHTML(
+            food.ingredients
+        ).replace(
             /\n/g,
             "<br>"
         );
 
 
-    document.getElementById(
-        "modalRecipe"
-    ).innerHTML =
-        food.recipe.replace(
+    recipe.innerHTML =
+        escapeHTML(
+            food.recipe
+        ).replace(
             /\n/g,
             "<br>"
         );
 
 
-    document.getElementById(
-        "modalAddButton"
-    ).onclick =
-        function() {
+    addButton.onclick =
+        function () {
 
             addSuggestedMeal(
                 recipeID
@@ -597,31 +1136,42 @@ function showRecipe(recipeID) {
         };
 
 
-    document.getElementById(
-        "recipeModal"
-    ).style.display =
+    modal.style.display =
         "block";
 
 }
 
 
-// ==========================================
-// CLOSE POPUP
-// ==========================================
+// ============================================================
+// CLOSE RECIPE POPUP
+// ============================================================
 
 function closeRecipe() {
 
-    document.getElementById(
-        "recipeModal"
-    ).style.display =
-        "none";
+    const modal =
+        document.getElementById(
+            "recipeModal"
+        );
+
+
+    if (modal) {
+
+        modal.style.display =
+            "none";
+
+    }
 
 }
 
 
-// Close popup by clicking outside
-window.onclick =
-    function(event) {
+// ============================================================
+// CLOSE MODAL WHEN CLICKING OUTSIDE
+// ============================================================
+
+window.addEventListener(
+    "click",
+
+    function (event) {
 
         const modal =
             document.getElementById(
@@ -629,26 +1179,54 @@ window.onclick =
             );
 
 
-        if (event.target === modal) {
+        if (
+            modal &&
+            event.target === modal
+        ) {
 
             closeRecipe();
 
         }
 
-    };
+    }
+);
 
 
-// ==========================================
-// ADD SUGGESTED MEAL
-// ==========================================
+// ============================================================
+// ADD BUILT-IN RECIPE TO USER DIET
+// ============================================================
 
-function addSuggestedMeal(recipeID) {
+async function addSuggestedMeal(
+    recipeID
+) {
+
+    if (!currentUser) {
+
+        alert(
+            "Please login first."
+        );
+
+        return;
+
+    }
+
 
     const food =
         recipes[recipeID];
 
 
-    // Today's date in local format
+    if (!food) {
+
+        alert(
+            "Recipe not found."
+        );
+
+        return;
+
+    }
+
+
+    // Get today's local date
     const today =
         new Date();
 
@@ -656,15 +1234,23 @@ function addSuggestedMeal(recipeID) {
     const year =
         today.getFullYear();
 
+
     const month =
         String(
             today.getMonth() + 1
-        ).padStart(2, "0");
+        ).padStart(
+            2,
+            "0"
+        );
+
 
     const day =
         String(
             today.getDate()
-        ).padStart(2, "0");
+        ).padStart(
+            2,
+            "0"
+        );
 
 
     const formattedDate =
@@ -673,9 +1259,8 @@ function addSuggestedMeal(recipeID) {
 
     const diet = {
 
-        id: Date.now(),
-
-        date: formattedDate,
+        date:
+            formattedDate,
 
         mealType:
             food.mealType,
@@ -683,34 +1268,68 @@ function addSuggestedMeal(recipeID) {
         foodName:
             food.name,
 
-        mealTime: "",
+        mealTime:
+            "",
 
         ingredients:
             food.ingredients,
 
         recipe:
-            food.recipe
+            food.recipe,
+
+        createdAt:
+            Date.now()
 
     };
 
 
-    diets.push(diet);
+    try {
+
+        await addDoc(
+            getDietCollection(),
+            diet
+        );
 
 
-    saveDiets();
-
-    displayDiets();
-
-    closeRecipe();
+        await loadDiets();
 
 
-    alert(
-        food.name +
-        " added to today's diet!"
-    );
+        closeRecipe();
+
+
+        alert(
+            food.name +
+            " added to today's diet!"
+        );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Unable to add suggested meal:",
+            error
+        );
+
+
+        alert(
+            "Unable to add this meal."
+        );
+
+    }
 
 }
 
 
-// Initial display
-displayDiets();
+// ============================================================
+// MAKE FUNCTIONS AVAILABLE TO HTML onclick
+// ============================================================
+
+window.showRecipe =
+    showRecipe;
+
+window.closeRecipe =
+    closeRecipe;
+
+window.addSuggestedMeal =
+    addSuggestedMeal;

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Login - My Diet Planner</title>
+
+    <link rel="stylesheet" href="login.css">
+
+</head>
+
+<body>
+
+<div class="login-container">
+
+    <div class="logo">
+        🥗
+    </div>
+
+    <h1>My Diet Planner</h1>
+
+    <p class="subtitle">
+        Your diet. Your recipes. Anywhere.
+    </p>
+
+
+    <!-- LOGIN -->
+
+    <div id="loginBox">
+
+        <h2>Welcome Back</h2>
+
+        <p class="description">
+            Login to access your diet planner
+        </p>
+
+
+        <label>Email</label>
+
+        <input
+            type="email"
+            id="loginEmail"
+            placeholder="Enter your email"
+        >
+
+
+        <label>Password</label>
+
+        <input
+            type="password"
+            id="loginPassword"
+            placeholder="Enter your password"
+        >
+
+
+        <button
+            id="loginButton"
+            class="main-button">
+
+            Login
+
+        </button>
+
+
+        <div class="or">
+            <span>OR</span>
+        </div>
+
+
+        <button
+            id="googleButton"
+            class="google-button">
+
+            <span class="google-g">G</span>
+
+            Continue with Google
+
+        </button>
+
+
+        <p class="switch-text">
+
+            Don't have an account?
+
+            <a href="#"
+               id="showRegister">
+
+                Create Account
+
+            </a>
+
+        </p>
+
+    </div>
+
+
+
+    <!-- REGISTER -->
+
+    <div
+        id="registerBox"
+        style="display:none;">
+
+        <h2>Create Account</h2>
+
+        <p class="description">
+            Start tracking your daily diet
+        </p>
+
+
+        <label>Name</label>
+
+        <input
+            type="text"
+            id="registerName"
+            placeholder="Enter your name"
+        >
+
+
+        <label>Email</label>
+
+        <input
+            type="email"
+            id="registerEmail"
+            placeholder="Enter your email"
+        >
+
+
+        <label>Password</label>
+
+        <input
+            type="password"
+            id="registerPassword"
+            placeholder="Minimum 6 characters"
+        >
+
+
+        <label>Confirm Password</label>
+
+        <input
+            type="password"
+            id="confirmPassword"
+            placeholder="Enter password again"
+        >
+
+
+        <button
+            id="registerButton"
+            class="main-button">
+
+            Create Account
+
+        </button>
+
+
+        <p class="switch-text">
+
+            Already have an account?
+
+            <a href="#"
+               id="showLogin">
+
+                Login
+
+            </a>
+
+        </p>
+
+    </div>
+
+
+    <p
+        id="message"
+        class="message">
+    </p>
+
+</div>
+
+
+<script
+    type="module"
+    src="login.js">
+</script>
+
+</body>
+</html>
